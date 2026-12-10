@@ -5,6 +5,7 @@ import it.unicam.hackhub.model.stato.InIscrizioneState;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +24,8 @@ public class Hackathon {
     private final MembroStaff giudice;
     private final List<MembroStaff> mentori;
     private final List<Team> teamIscritti = new ArrayList<>();
+    private final List<Sottomissione> sottomissioni = new ArrayList<>();
+    private Team vincitore;
     private HackathonState stato;
 
     // si crea solo passando dal Builder
@@ -44,6 +47,10 @@ public class Hackathon {
     // ---- operazioni che dipendono dallo stato: vengono delegate (pattern State)
     public void iscriviTeam(Team team, LocalDate oggi) {
         stato.iscriviTeam(this, team, oggi);
+    }
+
+    public void inviaSottomissione(Team team, String descrizione, String link, LocalDateTime adesso) {
+        stato.inviaSottomissione(this, team, descrizione, link, adesso);
     }
 
     /** Fa avanzare lo stato finché le date lo richiedono (lo chiama il "Tempo"). */
@@ -77,6 +84,21 @@ public class Hackathon {
         teamIscritti.add(team);
     }
 
+    public Sottomissione registraSottomissione(Team team, String descrizione, String link, LocalDateTime adesso) {
+        if (!teamIscritti.contains(team))
+            throw new IllegalStateException("Il team non è iscritto a questo hackathon");
+        for (Sottomissione s : sottomissioni) {
+            if (s.getTeam().equals(team)) {       // esiste già: UC09 aggiorna
+                s.aggiorna(descrizione, link, adesso);
+                return s;
+            }
+        }
+        Sottomissione nuova = new Sottomissione(team, descrizione, link, adesso);
+        nuova.setId((long) sottomissioni.size() + 1); // in Spring l'id lo genera il database
+        sottomissioni.add(nuova);
+        return nuova;
+    }
+
     public void setStato(HackathonState stato) { this.stato = stato; }
 
     // ---- getter
@@ -94,5 +116,7 @@ public class Hackathon {
     public MembroStaff getGiudice() { return giudice; }
     public List<MembroStaff> getMentori() { return Collections.unmodifiableList(mentori); }
     public List<Team> getTeamIscritti() { return Collections.unmodifiableList(teamIscritti); }
+    public List<Sottomissione> getSottomissioni() { return Collections.unmodifiableList(sottomissioni); }
+    public Team getVincitore() { return vincitore; }
     public HackathonState getStato() { return stato; }
 }
