@@ -53,6 +53,10 @@ public class Hackathon {
         stato.inviaSottomissione(this, team, descrizione, link, adesso);
     }
 
+    public void valuta(Sottomissione s, MembroStaff giudice, String giudizio, int punteggio) {
+        stato.valuta(this, s, giudice, giudizio, punteggio);
+    }
+
     /** Fa avanzare lo stato finché le date lo richiedono (lo chiama il "Tempo"). */
     public void aggiornaStato(LocalDate oggi) {
         HackathonState prima;
@@ -97,6 +101,18 @@ public class Hackathon {
         nuova.setId((long) sottomissioni.size() + 1); // in Spring l'id lo genera il database
         sottomissioni.add(nuova);
         return nuova;
+    }
+
+    public void registraValutazione(Sottomissione s, MembroStaff chi, String giudizio, int punteggio) {
+        if (!chi.equals(giudice))
+            throw new IllegalStateException("Solo il giudice dell'hackathon può valutare");
+        if (!sottomissioni.contains(s))
+            throw new IllegalArgumentException("La sottomissione non appartiene a questo hackathon");
+        s.setValutazione(new Valutazione(chi, giudizio, punteggio, LocalDateTime.now()));
+    }
+
+    public boolean tutteValutate() {
+        return sottomissioni.stream().allMatch(Sottomissione::isValutata);
     }
 
     public void setStato(HackathonState stato) { this.stato = stato; }

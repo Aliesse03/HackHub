@@ -9,6 +9,7 @@ public class Sottomissione {
     private String link;
     private final LocalDateTime dataInvio;
     private LocalDateTime dataUltimaModifica;
+    private Valutazione valutazione; // null finché il giudice non valuta
 
     public Sottomissione(Team team, String descrizione, String link, LocalDateTime adesso) {
         this.team = team;
@@ -25,6 +26,14 @@ public class Sottomissione {
         this.dataUltimaModifica = adesso;
     }
 
+    public void setValutazione(Valutazione v) {
+        if (valutazione != null)
+            throw new IllegalStateException("Questa sottomissione è già stata valutata");
+        this.valutazione = v;
+    }
+
+    public boolean isValutata() { return valutazione != null; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Team getTeam() { return team; }
@@ -32,4 +41,5 @@ public class Sottomissione {
     public String getLink() { return link; }
     public LocalDateTime getDataInvio() { return dataInvio; }
     public LocalDateTime getDataUltimaModifica() { return dataUltimaModifica; }
+    public Valutazione getValutazione() { return valutazione; }
 }
