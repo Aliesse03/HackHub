@@ -57,6 +57,10 @@ public class Hackathon {
         stato.valuta(this, s, giudice, giudizio, punteggio);
     }
 
+    public void proclamaVincitore(Team team) {
+        stato.proclamaVincitore(this, team);
+    }
+
     /** Fa avanzare lo stato finché le date lo richiedono (lo chiama il "Tempo"). */
     public void aggiornaStato(LocalDate oggi) {
         HackathonState prima;
@@ -109,6 +113,15 @@ public class Hackathon {
         if (!sottomissioni.contains(s))
             throw new IllegalArgumentException("La sottomissione non appartiene a questo hackathon");
         s.setValutazione(new Valutazione(chi, giudizio, punteggio, LocalDateTime.now()));
+    }
+
+    public void registraVincitore(Team team) {
+        if (!tutteValutate())
+            throw new IllegalStateException("Non tutte le sottomissioni sono state valutate");
+        boolean haSottomesso = sottomissioni.stream().anyMatch(s -> s.getTeam().equals(team));
+        if (!haSottomesso)
+            throw new IllegalArgumentException("Il team non ha inviato una sottomissione");
+        this.vincitore = team;
     }
 
     public boolean tutteValutate() {
