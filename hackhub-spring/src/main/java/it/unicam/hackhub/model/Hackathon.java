@@ -148,7 +148,15 @@ public class Hackathon {
     public boolean tutteValutate() {
         return sottomissioni.stream().allMatch(Sottomissione::isValutata);
     }
-
+    /** UC15 - l'organizzatore squalifica un team: esce dall'hackathon insieme alla sua sottomissione. */
+    public void squalificaTeam(Team team) {
+        if (tipoStato == StatoHackathon.CONCLUSO)
+            throw new IllegalStateException("L'hackathon è concluso: non si può squalificare un team");
+        if (!teamIscritti.contains(team))
+            throw new IllegalArgumentException("Il team non è iscritto a questo hackathon");
+        teamIscritti.remove(team);
+        sottomissioni.removeIf(s -> s.getTeam().equals(team));
+    }
     @PostLoad                          // dopo ogni lettura dal database
     void ricostruisciStato() {
         this.stato = tipoStato.creaStato();
