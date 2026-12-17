@@ -1,9 +1,11 @@
 package it.unicam.hackhub.service;
 
+import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
 import it.unicam.hackhub.model.StatoInvito;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
 import it.unicam.hackhub.repository.TeamRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
@@ -11,21 +13,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.NoSuchElementException;
 
-/** UC04 Crea team, UC05 Invita utente. */
+/** UC04 Crea team, UC05 Invita utente, UC06 Rispondi a invito. */
 @Service
 @Transactional
 public class TeamService {
     private final TeamRepository teamRepository;
     private final UtenteRepository utenteRepository;
     private final InvitoRepository invitoRepository;
+    private final HackathonRepository hackathonRepository;
 
     public TeamService(TeamRepository teamRepository, UtenteRepository utenteRepository,
-                       InvitoRepository invitoRepository) {
+                       InvitoRepository invitoRepository, HackathonRepository hackathonRepository) {
         this.teamRepository = teamRepository;
         this.utenteRepository = utenteRepository;
         this.invitoRepository = invitoRepository;
+        this.hackathonRepository = hackathonRepository;
     }
 
     /** UC04 - l'utente crea un team e ne diventa il primo membro. */
@@ -48,6 +53,33 @@ public class TeamService {
         if (invitoRepository.existsByTeamAndInvitatoAndStato(team, invitato, StatoInvito.IN_ATTESA))
             throw new IllegalStateException("C'è già un invito in attesa per questo utente");
         return invitoRepository.save(new Invito(team, invitato, LocalDateTime.now()));
+    }
+
+    /** UC06 passo 1 - gli inviti ricevuti dall'utente. */
+    @Transactional(readOnly = true)
+    public List<Invito> invitiRicevuti(Long idUtente) {
+        return invitoRepository.findByInvitato(trovaUtente(idUtente));
+    }
+
+    /** UC06 - l'utente accetta (ed entra nel team) o rifiuta un invito. */
+    public void rispondiInvito(Long idUtente, Long idInvito, boolean accetta) {
+        Utente utente = trovaUtente(idUtente);
+        Invito invito = invitoRepository.findById(idInvito)
+                .orElseThrow(() -> new NoSuchElementException("Invito non trovato"));
+        if (!invito.getInvitato().getId().equals(idUtente))
+            throw new IllegalStateException("Questo invito non è indirizzato a te");
+        if (!accetta) {
+            invito.rifiuta();
+            return;
+        }
+        Team team = invito.getTeam();
+        // il team non deve superare la dimensione massima degli hackathon a cui è iscritto
+        for (Hackathon h : hackathonRepository.findByTeamIscrittiContaining(team)) {
+            if (team.getNumeroMembri() + 1 > h.getDimensioneMaxTeam())
+                throw new IllegalStateException("Il team ha già il numero massimo di membri per " + h.getNome());
+        }
+        invito.accetta();
+        team.aggiungiMembro(utente);          // se l'utente ha già un team, Team lancia l'errore
     }
 
     private Utente trovaUtente(Long id) {

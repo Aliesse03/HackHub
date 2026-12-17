@@ -29,6 +29,18 @@ public class Invito {
 
     public boolean isInAttesa() { return stato == StatoInvito.IN_ATTESA; }
 
+    /** UC06 - l'invitato accetta: l'invito non è più in attesa. */
+    public void accetta() {
+        if (!isInAttesa()) throw new IllegalStateException("Hai già risposto a questo invito");
+        this.stato = StatoInvito.ACCETTATO;
+    }
+
+    /** UC06 - l'invitato rifiuta. */
+    public void rifiuta() {
+        if (!isInAttesa()) throw new IllegalStateException("Hai già risposto a questo invito");
+        this.stato = StatoInvito.RIFIUTATO;
+    }
+
     public Long getId() { return id; }
     public Team getTeam() { return team; }
     public Utente getInvitato() { return invitato; }
