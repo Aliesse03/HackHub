@@ -72,14 +72,20 @@ public class TeamService {
             invito.rifiuta();
             return;
         }
+        if (utente.haTeam())                                                     // UC06 4.1a
+            throw new IllegalStateException("Appartieni già a un team");
         Team team = invito.getTeam();
-        // il team non deve superare la dimensione massima degli hackathon a cui è iscritto
+        // UC06 4.2a: il team non deve superare la dimensione massima degli hackathon a cui è iscritto
         for (Hackathon h : hackathonRepository.findByTeamIscrittiContaining(team)) {
             if (team.getNumeroMembri() + 1 > h.getDimensioneMaxTeam())
                 throw new IllegalStateException("Il team ha già il numero massimo di membri per " + h.getNome());
         }
         invito.accetta();
-        team.aggiungiMembro(utente);          // se l'utente ha già un team, Team lancia l'errore
+        team.aggiungiMembro(utente);
+        // UC06 passo 4.4: gli altri inviti ancora in attesa dell'utente vengono rifiutati
+        for (Invito altro : invitoRepository.findByInvitato(utente)) {
+            if (altro.isInAttesa()) altro.rifiuta();
+        }
     }
 
     private Utente trovaUtente(Long id) {
